@@ -1,0 +1,9 @@
+# Personal Apple Health exports and local SQLite files
+/export.xml
+/export.zip
+/apple_health_export/
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+__pycache__/
