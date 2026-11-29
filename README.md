@@ -18,13 +18,13 @@ These screenshots show the fictional October 2026 demo.
 
 See activity, heart metrics, and sleep for the selected dates.
 
-![Overview showing daily activity, heart metrics, and sleep stages](screenshots/overview.png)
+![Overview showing daily activity, heart metrics, and sleep stages](overview.png)
 
 ### Workouts
 
 See workout time and energy, the monthly calendar, and the sortable workout log.
 
-![Workouts showing charts, a monthly heat map, and the workout log](screenshots/workouts.png)
+![Workouts showing charts, a monthly heat map, and the workout log](workouts.png)
 
 ## Try the demo
 
