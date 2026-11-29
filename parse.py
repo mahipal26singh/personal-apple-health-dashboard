@@ -15,12 +15,15 @@ CUM = {
 
 cli = argparse.ArgumentParser(description="Import an Apple Health XML export into SQLite.")
 cli.add_argument("--demo", action="store_true", help="Import fictional data into its separate database.")
+cli.add_argument("--export", type=Path, help="Path to a personal Apple Health XML export.")
 args = cli.parse_args()
+if args.demo and args.export:
+    cli.error("--demo and --export cannot be used together")
 folder = Path(__file__).resolve().parent
-xml_path = folder / ("demo_export.xml" if args.demo else "export.xml")
+xml_path = args.export or folder / ("demo_export.xml" if args.demo else "export.xml")
 db_path = folder / ("demo.db" if args.demo else "health.db")
 if not xml_path.is_file():
-    cli.exit(1, f"Missing {xml_path.name}. Put it beside parse.py before importing.\n")
+    cli.exit(1, f"Missing {xml_path.name}. Check the export path before importing.\n")
 
 db = sqlite3.connect(db_path)
 db.executescript("""
@@ -67,8 +70,36 @@ def pieces(st, en, v):
     return [(x.strftime(FMT), y.strftime(FMT), v * (y - x).total_seconds() / total)
             for x, y in spans]
 
+def workout_totals(workout):
+    attrs = workout.attrib
+    activity = attrs.get("workoutActivityType")
+    distance_kind = ("HKQuantityTypeIdentifierDistanceCycling" if activity == "HKWorkoutActivityTypeCycling"
+                     else "HKQuantityTypeIdentifierDistanceWalkingRunning")
+    stats = {}
+    for child in workout.findall("WorkoutStatistics"):
+        value = num(child.get("sum"))
+        unit = child.get("unit")
+        if value is not None and unit:
+            stats.setdefault(child.get("type"), (value, unit))
+
+    distance, distance_unit = stats.get(distance_kind, (num(attrs.get("totalDistance")), attrs.get("totalDistanceUnit")))
+    energy, energy_unit = stats.get("HKQuantityTypeIdentifierActiveEnergyBurned",
+                                    (num(attrs.get("totalEnergyBurned")), attrs.get("totalEnergyBurnedUnit")))
+    if energy is not None and energy_unit in ("kJ", "J"):
+        energy /= 4.184 if energy_unit == "kJ" else 4184
+        energy_unit = "kcal"
+    return distance, distance_unit, energy, energy_unit
+
+
 rec_buf, wk_buf, n = [], [], 0
-for _, el in ET.iterparse(xml_path, events=("end",)):
+events = ET.iterparse(xml_path, events=("start", "end"))
+_, root = next(events)
+depth = 0
+for event, el in events:
+    if event == "start":
+        depth += 1
+        continue
+    depth -= 1
     if el.tag == "Record":
         a = el.attrib
         typ, src = a.get("type"), a.get("sourceName")
@@ -79,16 +110,15 @@ for _, el in ET.iterparse(xml_path, events=("end",)):
             rec_buf.append((typ, src, rank(src), s, e, s[:10], s[:13],
                             val, a.get("value"), a.get("unit")))
         n += 1
-        el.clear()
     elif el.tag == "Workout":
         a = el.attrib
         st = a.get("startDate", "")
         wk_buf.append((a.get("workoutActivityType"), a.get("sourceName"), st,
                        a.get("endDate"), st[:10],
                        num(a.get("duration")), a.get("durationUnit"),
-                       num(a.get("totalDistance")), a.get("totalDistanceUnit"),
-                       num(a.get("totalEnergyBurned")), a.get("totalEnergyBurnedUnit")))
-        el.clear()
+                       *workout_totals(el)))
+    if depth == 0:  # Keep workout statistics until their parent is processed.
+        root.remove(el)
     if len(rec_buf) >= 50000:
         db.executemany("INSERT INTO records VALUES (?,?,?,?,?,?,?,?,?,?)", rec_buf)
         rec_buf = []
@@ -104,3 +134,4 @@ print("rows stored:", db.execute("SELECT COUNT(*) FROM records").fetchone()[0])
 print("workouts:", db.execute("SELECT COUNT(*) FROM workouts").fetchone()[0])
 print("date range:", db.execute("SELECT MIN(day), MAX(day) FROM records").fetchone())
 print("done in", round(time.time() - t0), "sec")
+db.close()

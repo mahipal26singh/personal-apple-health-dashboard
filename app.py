@@ -1,4 +1,4 @@
-import argparse, json, re, sqlite3, subprocess, sys, webbrowser
+import argparse, errno, json, re, sqlite3, subprocess, sys, webbrowser
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -402,6 +402,7 @@ let detailDay = query.get("day");
 
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
+const mondayOffset = t => (new Date(t).getUTCDay() + 6) % 7;
 const parse = s => Date.parse(s + "T00:00:00Z");
 const iso = t => new Date(t).toISOString().slice(0, 10);
 const fmt = (n, d) => n == null ? "-" : Number(n).toLocaleString("en-IN", {minimumFractionDigits:d||0, maximumFractionDigits:d||0});
@@ -455,7 +456,7 @@ function getRange(){
   const end = parse(D.end), r = state.range;
   if (r === "7d") return {kind:"day", from:end - 6*DAY, to:end};
   if (r === "30d") return {kind:"day", from:end - 29*DAY, to:end};
-  if (r === "week"){ const from = end - new Date(end).getUTCDay()*DAY; return {kind:"day", from:from, to:from + 6*DAY}; }
+  if (r === "week"){ const from = end - mondayOffset(end)*DAY; return {kind:"day", from:from, to:from + 6*DAY}; }
   if (r === "month"){ const p = state.month.split("-").map(Number);
     return {kind:"day", from:Date.UTC(p[0], p[1]-1, 1), to:Date.UTC(p[0], p[1], 0)}; }
   if (r === "year") return {kind:"month", from:Date.UTC(state.year, 0, 1), to:Date.UTC(state.year, 11, 31)};
@@ -933,7 +934,7 @@ function renderWorkoutCalendar(R, selected){
   const [year, month] = state.calendarMonth.split("-").map(Number);
   const first = Date.UTC(year, month - 1, 1);
   const last = Date.UTC(year, month, 0);
-  for (let i = 0; i < (new Date(first).getUTCDay() + 6) % 7; i++){
+  for (let i = 0; i < mondayOffset(first); i++){
     const spacer = document.createElement("span");
     spacer.setAttribute("aria-hidden", "true");
     calendar.appendChild(spacer);
@@ -1146,9 +1147,34 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+def port_number(value):
+    try:
+        port = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("use a port number from 1 to 65535") from None
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError("use a port number from 1 to 65535")
+    return port
+
+
+def serve(parser, port):
+    url = f"http://localhost:{port}"
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    except OSError as error:
+        if error.errno in (errno.EADDRINUSE, 10048) or getattr(error, "winerror", None) == 10048:
+            parser.exit(1, f"Port {port} is already in use. Stop the other app or run python app.py --port 8003.\n")
+        raise
+    with server:
+        print(f"Dashboard running at {url}  (Ctrl+C to stop)")
+        webbrowser.open(url)
+        server.serve_forever()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run the local Personal Health Dashboard.")
     parser.add_argument("--demo", action="store_true", help="Use the fictional demo database.")
+    parser.add_argument("--port", type=port_number, default=8002, help="Local HTTP port (default: 8002).")
     args = parser.parse_args()
     folder = Path(__file__).resolve().parent
     personal_db = folder / "health.db"
@@ -1164,9 +1190,4 @@ if __name__ == "__main__":
     data = build(database)
     data["demo"] = demo
     DATA = json.dumps(data).encode()
-    port = 8002
-    url = f"http://localhost:{port}"
-    with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
-        print(f"Dashboard running at {url}  (Ctrl+C to stop)")
-        webbrowser.open(url)
-        server.serve_forever()
+    serve(parser, args.port)

@@ -1,97 +1,93 @@
-# Personal Health Dashboard
+# Personal Apple Health Dashboard
 
-A local dashboard for exploring Apple Health data from your iPhone and Apple Watch. See activity, sleep, heart metrics, and logged workouts in your browser, using a database stored on your own computer.
+A dashboard for Apple Health data from your iPhone and Apple Watch. Use it to see your steps, sleep, heart metrics, and workouts in one place. It runs in a browser on your own computer.
+
+[See the screenshots](#see-the-dashboard) · [Try the demo](#try-the-demo) · [Use your own data](#use-your-own-apple-health-data)
 
 ## Why I built it
 
-I wanted one place to look at longer-term trends across the data my watch and phone were already collecting. I wanted to see how my steps and sleep changed over time, then drill into a particular day or compare workouts of the same type without switching between views.
+I wanted an easier way to see patterns in the data my phone and watch were already collecting. I wanted to see how my sleep and activity changed over time, then check the details for one day or compare workouts of the same kind.
 
-I also wanted the workout comparisons to make sense across activities. Distance is useful when I’m reviewing a run, but it tells me little about a HIIT session. The Workouts tab uses logged minutes to show when and how long I trained, and keeps distance in the individual workout log where it has context.
+Distance is useful for a run, but it tells me very little about a HIIT session. I use workout minutes on the calendar so I can see both kinds of training in the same view. Distance is still available in the workout log when it was recorded.
 
-## What you can explore
+## See the dashboard
 
-| View | What you can do |
-| --- | --- |
-| **Overview** | See steps, active energy, walking and running distance, logged workout minutes, heart rate, resting heart rate, HRV, VO₂ max, and sleep stages where recorded. |
-| **Metric details** | Use the **>** on any Overview card to open a larger chart and daily breakdown in a new tab. Its date controls are independent of Overview. |
-| **Workouts** | Filter by activity type. Compare logged time, workout energy, and session heart rate. Use the monthly heat map to see workout minutes by day, or review the separate VO₂ max trend. |
-| **Workout log** | Sort individual sessions by date, duration, energy, kcal/min, or heart rate. Open a session to see the details available for that workout. |
+These screenshots show the fictional October 2026 demo.
 
-Choose **Last 7 days**, **Last 30 days**, **This week**, **Month**, **Year**, or **All time**. The recent ranges use the latest day in the imported data as their reference. The **Data labels** switch shows values directly on charts where space allows. Overview charts also include a dotted average line.
+### Overview
 
-## Why it’s easy to use
+See activity, heart metrics, and sleep for the selected dates.
 
-- **Two main views.** Start with Overview for daily health trends or go to Workouts to compare logged sessions.
-- **Consistent filters.** Pick a date range once to update the dashboard you’re looking at. Open a metric in a separate tab to explore a different period.
-- **Runs in a browser.** Setup uses Python and a local database file. There’s no database server, app account, or cloud deployment to configure.
+![Overview showing daily activity, heart metrics, and sleep stages](screenshots/overview.png)
 
-## Try the fictional demo
+### Workouts
 
-The included Apple Health–format demo covers all 31 days of October 2026. It includes day-to-day activity, a range of sleep stages, heart and cardio fitness readings, rest days, and multiple workout types with duration, energy, and session heart rate. All records are fictional.
+See workout time and energy, the monthly calendar, and the sortable workout log.
 
-On Windows, double-click `Start Demo.bat`. From a terminal in the project folder, run:
+![Workouts showing charts, a monthly heat map, and the workout log](screenshots/workouts.png)
 
-```sh
-python app.py
-```
+## Try the demo
 
-Open [localhost:8002](http://localhost:8002) if the browser does not open automatically. The demo opens in the **Month** view. Try switching to **Last 7 days**, opening a metric detail tab, and filtering the workout calendar to **Running** or **High Intensity Interval Training**.
+The project includes fictional data for all 31 days of October 2026. You can try every view before importing your own health data.
 
-On first launch without a personal database, the app imports the included demo automatically. If you’ve already imported your own data, run `python app.py --demo` to open the demo.
+1. Install [Python 3](https://www.python.org/downloads/) if it is missing.
+2. On the GitHub project page, choose **Code → Download ZIP**. Unzip the file.
+3. Open Command Prompt or Terminal in the extracted folder. On Windows, open the folder in File Explorer, type `cmd` in the address bar, and press **Enter**.
+4. Run:
 
-The demo uses `demo_export.xml` and writes to `demo.db`. Stop the demo with **Ctrl+C** before launching your own data on the same port.
+   ```sh
+   python app.py
+   ```
+
+5. Wait for the demo to open in your browser. If it does not open, go to [localhost:8002](http://localhost:8002) while the app is running. This address opens the app on your computer.
+
+On the first run, the app reads `demo_export.xml` and creates a local SQLite file called `demo.db`. You can also double-click `Start Demo.bat` on Windows. If your computer uses `python3`, use that in place of `python`.
+
+If you have already imported personal data, run `python app.py --demo` to open the fictional demo again. To stop the app, press **Ctrl+C** in the terminal. If port 8002 is busy, use `python app.py --port 8003` and open [localhost:8003](http://localhost:8003).
+
+## What you can do
+
+- **Overview.** See steps, active energy, walking and running distance, logged workout minutes, heart rate, resting heart rate, heart rate variability (HRV), VO₂ max, and time asleep with sleep stages where available.
+- **Daily details.** Select the **>** on an Overview card to open that metric in a new browser tab. You can change its dates and see the daily values without changing your main dashboard.
+- **Workouts.** Filter by activity type, such as Running or HIIT. See workout time, energy, and heart rate. Use the monthly heat map to see how many minutes you logged each day. VO₂ max has its own chart.
+- **Workout log.** Sort sessions by date, duration, energy, energy per minute, or heart rate. Select a session to see the details Apple Health recorded for it.
+
+Use the date filters to switch between **Last 7 days**, **Last 30 days**, **This week**, **Month**, **Year**, and **All time**. Recent ranges use the latest date in your imported data. Weeks start on Monday. Turn on **Data labels** to show values where there is room. Dotted lines on Overview show the average for the selected dates.
 
 ## Use your own Apple Health data
 
-You’ll need Python 3, a web browser, and an Apple Health export. The browser needs access to jsDelivr to load Chart.js. The Python application uses standard-library modules.
+1. On your iPhone, open **Health → Summary**. Tap your profile picture or initials and choose **Export All Health Data**. [Apple’s export guide](https://support.apple.com/en-me/guide/iphone/iph5ede58c3d/ios)
+2. Move the export to your computer and unzip it. Put `export.xml` in the same folder as `app.py` and `parse.py`.
+3. Stop the demo if it is running. Then run these commands from the project folder:
 
-### 1. Export your Apple Health data
+   ```sh
+   python parse.py
+   python app.py
+   ```
 
-On your iPhone, open **Health**, go to **Summary**, tap your profile picture or initials, and choose **Export All Health Data**. Transfer the export to your computer, unzip it, and put the extracted `export.xml` in the project folder beside `parse.py` and `app.py`. [Apple’s guide to exporting Health data](https://support.apple.com/en-me/guide/iphone/iph5ede58c3d/ios)
+4. Open [localhost:8002](http://localhost:8002). The import creates `health.db` for your own data. The demo keeps using its separate `demo.db`.
 
-### 2. Build the local database
-
-Open a terminal in the project folder and run:
-
-```sh
-python parse.py
-```
-
-This creates `health.db` from `export.xml`. Wait for the importer to finish before starting the app.
-
-### 3. Open the dashboard
-
-```sh
-python app.py
-```
-
-On Windows, you can also double-click `Start Dashboard.bat` after importing. The app opens [localhost:8002](http://localhost:8002). Press **Ctrl+C** in the terminal to stop it. Use `python3` if that’s the command your system uses for Python 3.
-
-### Refresh your data
-
-Stop the app, replace `export.xml` with a fresh export, rerun `python parse.py`, and start the app again. The importer rebuilds the dashboard’s database tables each time. Keep a copy of the existing database if you want to preserve that particular import.
+To refresh your data, stop the app, replace `export.xml`, and run the two commands again. The import rebuilds the tables in `health.db`. Keep a backup if you want to save an earlier import.
 
 ## How it works
 
-```text
-Apple Health export (export.xml)
-        ↓ Python import (parse.py)
-Local SQLite database (health.db)
-        ↓ Python queries and local HTTP server (app.py)
-Browser dashboard (HTML, CSS, JavaScript, and Chart.js)
-```
+| Tool | What it does |
+| --- | --- |
+| Python | Reads the Apple Health XML file, prepares data for the charts, and runs the local app. |
+| SQLite | Stores your imported records and workouts in a database file on your computer. |
+| Chart.js | Draws the charts in your browser. The browser needs internet access to load it from jsDelivr. |
 
-- **Python** imports the XML, prepares chart data, and serves the dashboard on your computer.
-- **SQLite** stores the imported records and workouts in a single local file. The app queries it for daily metrics and session details.
-- **Chart.js** draws the bars and trends in the browser. The monthly workout heat map uses HTML and CSS.
+**Active energy** on Overview covers activity throughout the day. **Workout energy** covers logged sessions. In Year and All time, Overview summarizes daily values by month. The Workouts charts show monthly totals for logged time and energy. Sleep stages, heart rate, and VO₂ max depend on what your export contains.
 
-## How to read the numbers
+## How I used AI
 
-- **Workout minutes** come from logged workout sessions. **Workout energy** is the energy available for those sessions. **Active energy** on Overview covers activity throughout the day.
-- **Overview and Workouts aggregate differently.** Overview’s longer ranges show monthly summaries of daily values. Workouts shows total logged time and recorded workout energy per month in Year and All time.
-- **Missing readings depend on the export.** Sleep stages, session heart rate, and VO₂ max are shown where records exist. VO₂ max is a separate trend across recorded readings.
+I built this project with help from AI. I chose the questions I wanted the dashboard to answer, shaped the design, and gave feedback as it changed. I used AI to help write and revise the code, create fictional demo data, test the dashboard, and write the documentation.
 
 ## Privacy
 
-The app serves your dashboard on your own computer. Chart.js loads from a public CDN, while your health records are served by the local Python app. Keep `export.xml`, `health.db`, and any screenshots containing personal readings out of public commits. The included fictional demo can be used for screenshots or recordings you plan to share.
+Your health data stays in local files. Keep your real `export.xml`, `health.db`, and any screenshots with personal readings out of public commits. Use the fictional demo for screenshots and recordings you want to share.
+
+## Run the smoke test
+
+Run `python smoke_test.py` to check that the demo imports correctly and that the importer can read both workout XML formats. The test uses a temporary folder.
 
